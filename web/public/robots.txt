@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://davidlee1115.github.io/price-radar/sitemap.xml

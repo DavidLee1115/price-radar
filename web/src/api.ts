@@ -187,6 +187,25 @@ export async function deleteVendor(slug: string): Promise<{ ok: boolean }> {
   );
 }
 
+export interface RadarEnPack {
+  updated_at: string;
+  vendors: Record<string, string>;
+  changes: Record<string, { headline_en: string; summary_en: string; impact_en: string }>;
+  report?: {
+    title_zh: string;
+    title_en: string;
+    takeaways: Array<{ metric: string; title_zh: string; title_en: string; body_zh: string; body_en: string }>;
+  };
+}
+
+export async function fetchRadarEn(): Promise<RadarEnPack | null> {
+  try {
+    return await fetchStaticJson<RadarEnPack>("data/radar_en.json");
+  } catch {
+    return null;
+  }
+}
+
 export async function fetchWeeklyBrief(): Promise<{ filename: string; markdown: string }> {
   if (!staticModeDetected) {
     try {

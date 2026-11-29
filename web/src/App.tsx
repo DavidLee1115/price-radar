@@ -2,9 +2,11 @@ import { useCallback, useEffect, useState } from "react";
 import {
   fetchHealth,
   fetchRadar,
+  fetchRadarEn,
   fetchWeeklyBrief,
   getStoredByok,
   setStoredByok,
+  type RadarEnPack,
 } from "./api";
 import { BriefModal } from "./components/BriefModal";
 import { ChangeFeed } from "./components/ChangeFeed";
@@ -20,6 +22,7 @@ export default function App() {
   const { locale, setLocale, t } = useLocale();
   const [tab, setTab] = useState<ActiveTab>("feed");
   const [radar, setRadar] = useState<RadarPayload | null>(null);
+  const [radarEn, setRadarEn] = useState<RadarEnPack | null>(null);
   const [health, setHealth] = useState<HealthInfo | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -40,9 +43,10 @@ export default function App() {
 
   const loadAll = useCallback(async () => {
     try {
-      const [r, h] = await Promise.all([fetchRadar(), fetchHealth()]);
+      const [r, h, en] = await Promise.all([fetchRadar(), fetchHealth(), fetchRadarEn()]);
       setRadar(r);
       setHealth(h);
+      setRadarEn(en);
       setError(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -75,6 +79,39 @@ export default function App() {
 
   return (
     <div className="app-shell">
+      <nav
+        aria-label="Open Data Series"
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          gap: 10,
+          flexWrap: "wrap",
+          padding: "7px 20px",
+          background: "#f2ede2",
+          borderBottom: "1px solid #dfd7c6",
+          fontSize: 12,
+        }}
+      >
+        <span className="mono" style={{ fontWeight: 700, letterSpacing: "0.06em" }}>
+          OPEN DATA SERIES
+        </span>
+        <div style={{ display: "flex", gap: 14, flexWrap: "wrap" }}>
+          <a href="https://davidlee1115.github.io/rebuttal-atlas/" style={{ color: "#4e5664", textDecoration: "none", fontWeight: 600 }}>
+            RebuttalAtlas (18.5k ICLR)
+          </a>
+          <a href="https://davidlee1115.github.io/price-radar/" style={{ color: "#141923", textDecoration: "underline", fontWeight: 700 }}>
+            PriceRadar (231 SaaS)
+          </a>
+          <a href="https://davidlee1115.github.io/privacy-radar/" style={{ color: "#4e5664", textDecoration: "none", fontWeight: 600 }}>
+            PrivacyRadar (216 Audits)
+          </a>
+          <a href="https://github.com/DavidLee1115/indie-atlas" target="_blank" rel="noreferrer" style={{ color: "#4e5664", textDecoration: "none", fontWeight: 600 }}>
+            Indie Atlas (3.8k)
+          </a>
+        </div>
+      </nav>
+
       <header className="masthead">
         <div className="masthead-inner">
           <div className="brand">
@@ -125,7 +162,7 @@ export default function App() {
               </div>
             )}
 
-            <div className="locale-switch" role="group" aria-label="繁簡切換">
+            <div className="locale-switch" role="group" aria-label="Language switch">
               <button
                 type="button"
                 className={locale === "zh-Hant" ? "active" : ""}
@@ -140,6 +177,14 @@ export default function App() {
                 onClick={() => setLocale("zh-Hans")}
               >
                 简
+              </button>
+              <span className="sep">|</span>
+              <button
+                type="button"
+                className={locale === "en" ? "active" : ""}
+                onClick={() => setLocale("en")}
+              >
+                EN
               </button>
             </div>
           </div>
@@ -225,10 +270,60 @@ export default function App() {
         {error && <div className="alert alert-error">{t(error)}</div>}
         {loading && <div className="empty-card">{t("正在讀取定價快照與改價情報庫...")}</div>}
 
+        {radarEn?.report && tab === "feed" && (
+          <section
+            style={{
+              background: "#fff",
+              border: "1px solid #e2dac9",
+              borderRadius: 10,
+              padding: "16px 20px",
+              marginBottom: 18,
+            }}
+          >
+            <div className="mono" style={{ fontSize: 11, letterSpacing: "0.08em", color: "#68707d", marginBottom: 4 }}>
+              2024–2026 EXECUTIVE PRICING FINDINGS
+            </div>
+            <h3 style={{ margin: "0 0 12px", fontSize: 18 }}>
+              {locale === "en" ? radarEn.report.title_en : t(radarEn.report.title_zh)}
+            </h3>
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "repeat(auto-fit, minmax(230px, 1fr))",
+                gap: 12,
+              }}
+            >
+              {radarEn.report.takeaways.map((tk, idx) => (
+                <div
+                  key={idx}
+                  style={{
+                    background: "#faf8f3",
+                    border: "1px solid #e7e0d2",
+                    borderLeft: "3px solid #c0392b",
+                    borderRadius: 6,
+                    padding: "11px 13px",
+                  }}
+                >
+                  <div className="mono" style={{ fontWeight: 800, fontSize: 15, color: "#b4332a", marginBottom: 3 }}>
+                    {tk.metric}
+                  </div>
+                  <div style={{ fontWeight: 700, fontSize: 13.5, marginBottom: 3 }}>
+                    {locale === "en" ? tk.title_en : t(tk.title_zh)}
+                  </div>
+                  <div style={{ fontSize: 12.5, color: "#555d6b", lineHeight: 1.5 }}>
+                    {locale === "en" ? tk.body_en : t(tk.body_zh)}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
         {!loading && radar && tab === "feed" && (
           <ChangeFeed
             changes={radar.changes}
             categories={radar.categories}
+            enMap={radarEn?.changes}
             onSelectVendor={(slug) => setSelectedSlug(slug)}
           />
         )}
@@ -237,6 +332,7 @@ export default function App() {
           <PricingMatrix
             vendors={radar.vendors}
             categories={radar.categories}
+            enVendors={radarEn?.vendors}
             onSelectVendor={(slug) => setSelectedSlug(slug)}
           />
         )}

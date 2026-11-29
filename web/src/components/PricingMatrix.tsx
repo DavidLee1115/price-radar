@@ -9,13 +9,14 @@ import {
 interface PricingMatrixProps {
   vendors: VendorSummary[];
   categories: string[];
+  enVendors?: Record<string, string>;
   onSelectVendor: (slug: string) => void;
 }
 
 type SortKey = "name" | "entry_monthly_price" | "plan_count" | "status";
 
-export function PricingMatrix({ vendors, categories, onSelectVendor }: PricingMatrixProps) {
-  const { t } = useLocale();
+export function PricingMatrix({ vendors, categories, enVendors, onSelectVendor }: PricingMatrixProps) {
+  const { locale, t } = useLocale();
   const [category, setCategory] = useState<string>("all");
   const [freeOnly, setFreeOnly] = useState<boolean>(false);
   const [sortBy, setSortBy] = useState<SortKey>("status");
@@ -198,7 +199,9 @@ export function PricingMatrix({ vendors, categories, onSelectVendor }: PricingMa
                       onClick={() => onSelectVendor(v.slug)}
                     >
                       <strong>{v.name}</strong>
-                      <span className="table-tagline">{t(v.tagline)}</span>
+                      <span className="table-tagline">
+                        {locale === "en" && enVendors?.[v.slug] ? enVendors[v.slug] : t(v.tagline)}
+                      </span>
                     </button>
                   </td>
                   <td>

@@ -10,6 +10,7 @@ import {
 interface ChangeFeedProps {
   changes: ChangeEvent[];
   categories: string[];
+  enMap?: Record<string, { headline_en: string; summary_en: string; impact_en: string }>;
   onSelectVendor: (slug: string) => void;
 }
 
@@ -23,8 +24,8 @@ const FILTER_TYPES: Array<{ value: "all" | ChangeType; label: string }> = [
   { value: "price_decrease", label: "降價優惠" },
 ];
 
-export function ChangeFeed({ changes, categories, onSelectVendor }: ChangeFeedProps) {
-  const { t } = useLocale();
+export function ChangeFeed({ changes, categories, enMap, onSelectVendor }: ChangeFeedProps) {
+  const { locale, t } = useLocale();
   const [category, setCategory] = useState<string>("all");
   const [changeType, setChangeType] = useState<"all" | ChangeType>("all");
   const [showStable, setShowStable] = useState<boolean>(false);
@@ -41,7 +42,8 @@ export function ChangeFeed({ changes, categories, onSelectVendor }: ChangeFeedPr
     if (changeType !== "all" && c.change_type !== changeType) return false;
     if (query.trim()) {
       const q = query.trim().toLowerCase();
-      const hay = `${c.vendor_name} ${c.category} ${c.headline} ${c.summary} ${c.impact_for_buyers}`.toLowerCase();
+      const en = enMap?.[c.id];
+      const hay = `${c.vendor_name} ${c.category} ${c.headline} ${c.summary} ${c.impact_for_buyers} ${en?.headline_en || ""} ${en?.summary_en || ""}`.toLowerCase();
       if (!hay.includes(q)) return false;
     }
     return true;
@@ -145,8 +147,12 @@ export function ChangeFeed({ changes, categories, onSelectVendor }: ChangeFeedPr
                   </div>
                 </header>
 
-                <h3 className="change-headline">{t(ev.headline)}</h3>
-                <p className="change-summary">{t(ev.summary)}</p>
+                <h3 className="change-headline">
+                  {locale === "en" && enMap?.[ev.id]?.headline_en ? enMap[ev.id].headline_en : t(ev.headline)}
+                </h3>
+                <p className="change-summary">
+                  {locale === "en" && enMap?.[ev.id]?.summary_en ? enMap[ev.id].summary_en : t(ev.summary)}
+                </p>
 
                 {activeDiffs.length > 0 && (
                   <div className="delta-chips">
@@ -173,7 +179,9 @@ export function ChangeFeed({ changes, categories, onSelectVendor }: ChangeFeedPr
 
                 <div className="buyer-impact">
                   <strong>{t("採購與續約備忘：")}</strong>
-                  <span>{t(ev.impact_for_buyers)}</span>
+                  <span>
+                    {locale === "en" && enMap?.[ev.id]?.impact_en ? enMap[ev.id].impact_en : t(ev.impact_for_buyers)}
+                  </span>
                 </div>
 
                 <footer className="change-card-foot">
