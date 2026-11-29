@@ -1,0 +1,9 @@
+.env
+__pycache__/
+*.pyc
+web/node_modules/
+web/dist/
+server/data/usage_log.json
+server/data/raw_cache/
+server/data/batch/
+.DS_Store
