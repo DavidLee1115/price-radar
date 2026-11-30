@@ -42,6 +42,7 @@ from extractor import (
     record_usage,
     resolve_api_key,
 )
+from evidence import reader_archive
 from fetcher import fetch_url, fetch_wayback_pricing
 from storage import (
     build_radar_payload,
@@ -109,7 +110,7 @@ def _crawl_single_vendor(vendor: dict[str, Any], *, include_wayback: bool, force
                             "content_hash": h,
                             "char_count": found["char_count"],
                             "pricing_signals": found["pricing_signals"],
-                            "clean_text": found["clean_text"][:20_000],
+                            "clean_text": found["clean_text"],
                         }
                     )
             else:
@@ -133,7 +134,7 @@ def _crawl_single_vendor(vendor: dict[str, Any], *, include_wayback: bool, force
                         "content_hash": h,
                         "char_count": live["char_count"],
                         "pricing_signals": live["pricing_signals"],
-                        "clean_text": live["clean_text"][:20_000],
+                        "clean_text": live["clean_text"],
                     }
                 )
         else:
@@ -636,23 +637,26 @@ def cmd_diff(args: argparse.Namespace) -> None:
 
 
 def cmd_export_static(_args: argparse.Namespace) -> None:
-    db = load_db()
+    db = reader_archive(load_db())
     STATIC_EXPORT_DIR.mkdir(parents=True, exist_ok=True)
     radar_payload = build_radar_payload(db)
-    brief_md = generate_weekly_brief_markdown(db)
+    brief_md = generate_weekly_brief_markdown(db, datetime.fromisoformat(db["updated_at"]))
 
     # Compact vendor details (omit huge raw_excerpt so static bundle loads fast)
     vendor_details: dict[str, Any] = {}
     for v in db.get("vendors", []):
-        compact_snaps = []
-        for s in v.get("snapshots", []):
-            cs = dict(s)
-            cs["raw_excerpt"] = (cs.get("raw_excerpt") or "")[:1200]
-            compact_snaps.append(cs)
         vendor_details[v["slug"]] = {
-            "vendor": {**v, "snapshots": compact_snaps},
+            "vendor": v,
             "changes": [c for c in db.get("changes", []) if c["vendor_slug"] == v["slug"]],
         }
+
+    english_path = STATIC_EXPORT_DIR / "radar_en.json"
+    if english_path.exists():
+        pack = json.loads(english_path.read_text())
+        pack.pop("report", None)
+        allowed = {c["id"] for c in db["changes"]}
+        pack["changes"] = {k: v for k, v in pack["changes"].items() if k in allowed}
+        english_path.write_text(json.dumps(pack, ensure_ascii=False, separators=(",", ":")))
 
     (STATIC_EXPORT_DIR / "radar.json").write_text(
         json.dumps(radar_payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8"
@@ -663,7 +667,7 @@ def cmd_export_static(_args: argparse.Namespace) -> None:
     (STATIC_EXPORT_DIR / "brief.json").write_text(
         json.dumps(
             {
-                "filename": f"price-radar-almanac-{datetime.now(timezone.utc).strftime('%Y-%m-%d')}.md",
+                "filename": f"price-radar-brief-{db['updated_at'][:10]}.md",
                 "markdown": brief_md,
             },
             ensure_ascii=False,

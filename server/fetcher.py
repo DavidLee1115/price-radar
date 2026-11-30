@@ -3,18 +3,20 @@
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
-import gzip
+import http.client
+import ipaddress
+import socket
 import hashlib
 from html.parser import HTMLParser
 import json
 import re
 import ssl
-import time
+import zlib
 from typing import Any
 from urllib.error import HTTPError, URLError
-from urllib.parse import quote, urlencode, urlparse
+from urllib.parse import quote, urlencode, urljoin, urlparse
 from urllib.request import Request, urlopen
-import zlib
+
 
 USER_AGENT = (
     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
@@ -162,64 +164,86 @@ def pricing_signal_score(text: str) -> int:
     return len(PRICING_SIGNAL_RE.findall(text))
 
 
-def _decode_response(raw: bytes, encoding_header: str | None) -> str:
-    enc = (encoding_header or "").lower()
-    if "gzip" in enc:
-        try:
-            raw = gzip.decompress(raw)
-        except Exception:
-            pass
-    elif "deflate" in enc:
-        try:
-            raw = zlib.decompress(raw)
-        except Exception:
-            try:
-                raw = zlib.decompress(raw, -zlib.MAX_WBITS)
-            except Exception:
-                pass
-    return raw.decode("utf-8", errors="replace")
+def public_target(url: str):
+    parsed = urlparse(url)
+    if (parsed.scheme not in ("https", "http") or not parsed.hostname or parsed.username
+            or parsed.password or parsed.port not in (None, 80, 443)):
+        raise ValueError("請使用公開的 HTTP 或 HTTPS 定價頁網址")
+    port = parsed.port or (443 if parsed.scheme == "https" else 80)
+    addresses = socket.getaddrinfo(parsed.hostname, port, type=socket.SOCK_STREAM)
+    # Some local split-DNS proxies synthesize addresses from the benchmarking range.
+    # Resolve that specific case independently, then still pin and verify the destination.
+    benchmark = ipaddress.ip_network("198.18.0.0/15")
+    if addresses and all(ipaddress.ip_address(row[4][0]) in benchmark for row in addresses):
+        resolver = "https://cloudflare-dns.com/dns-query?" + urlencode({"name": parsed.hostname, "type": "A"})
+        with urlopen(Request(resolver, headers={"Accept": "application/dns-json"}), timeout=7) as result:
+            answers = json.loads(result.read(65_536)).get("Answer", [])
+        addresses = [(socket.AF_INET, socket.SOCK_STREAM, socket.IPPROTO_TCP, "", (str(ipaddress.IPv4Address(rr["data"])), port))
+                     for rr in answers if rr.get("type") == 1]
+    if not addresses or any(not ipaddress.ip_address(row[4][0]).is_global
+                            or ipaddress.ip_address(row[4][0]).is_multicast for row in addresses):
+        raise ValueError("只支援公開網際網路定價頁")
+    return parsed, addresses
 
 
 def fetch_url(url: str, timeout: int = 18) -> dict[str, Any]:
-    """Fetch a public URL and extract clean pricing copy."""
-    parsed = urlparse(url)
-    if parsed.scheme not in ("http", "https") or not parsed.netloc:
-        raise ValueError("請輸入有效的 http:// 或 https:// 定價頁網址")
-
-    req = Request(
-        url,
-        headers={
-            "User-Agent": USER_AGENT,
-            "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-            "Accept-Language": "en-US,en;q=0.9",
-            "Accept-Encoding": "gzip, deflate",
-            "Cache-Control": "no-cache",
-        },
-    )
-    ctx = ssl.create_default_context()
-    last_exc: Exception | None = None
-    for attempt in range(3):
-        try:
-            with urlopen(req, timeout=timeout, context=ctx) as resp:
-                status = getattr(resp, "status", 200)
-                final_url = resp.geturl()
-                ctype = resp.headers.get("Content-Type", "")
-                raw = resp.read(3_500_000)
-                body = _decode_response(raw, resp.headers.get("Content-Encoding"))
-                last_exc = None
-                break
-        except HTTPError as exc:
-            raise RuntimeError(f"HTTP {exc.code} 無法讀取頁面（可能設有反爬或防火牆，可改用「直接貼上定價頁文字」）") from exc
-        except (URLError, TimeoutError, ssl.SSLError, OSError) as exc:
-            last_exc = exc
-            if attempt < 2:
-                time.sleep(1.2 * (attempt + 1))
+    """Connect only to examined public addresses, including at every redirect."""
+    final_url = url
+    for _ in range(6):
+        parsed, addresses = public_target(final_url)
+        sock = None
+        for family, kind, proto, _, addr in addresses:
+            candidate = socket.socket(family, kind, proto)
+            candidate.settimeout(timeout)
+            try:
+                candidate.connect(addr)
+            except OSError:
+                candidate.close()
                 continue
-    if last_exc is not None:
-        if isinstance(last_exc, TimeoutError):
-            raise RuntimeError("連線逾時，請稍後再試或改用文字貼上模式") from last_exc
-        reason = getattr(last_exc, "reason", str(last_exc))
-        raise RuntimeError(f"連線失敗：{reason}") from last_exc
+            sock = candidate
+            break
+        if sock is None:
+            raise ValueError("無法連線至公開頁面，可改用文字貼上")
+        conn = http.client.HTTPConnection(parsed.hostname, timeout=timeout)
+        try:
+            if parsed.scheme == "https":
+                sock = ssl.create_default_context().wrap_socket(sock, server_hostname=parsed.hostname)
+            conn.sock = sock
+            target = parsed.path or "/"
+            if parsed.query:
+                target += "?" + parsed.query
+            conn.request("GET", target, headers={
+                "Host": parsed.netloc, "User-Agent": USER_AGENT, "Accept-Encoding": "identity",
+                "Accept": "text/html,text/plain,application/xhtml+xml", "Accept-Language": "en-US,en;q=0.9",
+            })
+            resp = conn.getresponse()
+            status = resp.status
+            if status in {301, 302, 303, 307, 308}:
+                location = resp.getheader("Location")
+                if not location:
+                    raise ValueError("重新導向缺少目的網址")
+                final_url = urljoin(final_url, location)
+                continue
+            if status != 200:
+                raise ValueError(f"定價頁回應 HTTP {status}，可改用文字貼上")
+            ctype = resp.getheader("Content-Type", "").lower()
+            if not any(t in ctype for t in ("text/plain", "text/html", "application/xhtml+xml")):
+                raise ValueError("來源未回傳 HTML 或純文字定價頁")
+            raw = resp.read(3_500_000)
+            encoding = (resp.getheader("Content-Encoding") or "").lower()
+            if encoding == "gzip" or raw.startswith(bytes.fromhex("1f8b")):
+                raw = zlib.decompressobj(zlib.MAX_WBITS | 16).decompress(raw, 3_500_000)
+            elif encoding == "deflate":
+                raw = zlib.decompressobj().decompress(raw, 3_500_000)
+            elif encoding not in ("", "identity"):
+                raise ValueError("頁面編碼不受支援，可改用文字貼上")
+            body = raw.decode("utf-8", errors="replace")
+            break
+        finally:
+            conn.close()
+            sock.close()
+    else:
+        raise ValueError("定價頁重新導向次數過多")
 
     if "text/plain" in ctype.lower():
         title = parsed.netloc
@@ -307,6 +331,9 @@ def fetch_wayback_pricing(url: str, *, months_ago: int = 9, timeout: int = 20) -
     try:
         fetched = fetch_url(meta["fetch_url"], timeout=timeout)
     except Exception:
+        return None
+    replay = urlparse(fetched["final_url"])
+    if replay.hostname != "web.archive.org" or not replay.path.startswith(f"/web/{meta['timestamp']}"):
         return None
     if fetched["pricing_signals"] < 3 or fetched["char_count"] < 200:
         return None

@@ -7,3 +7,5 @@ server/data/usage_log.json
 server/data/raw_cache/
 server/data/batch/
 .DS_Store
+server/data/audit_private/
+server/data/workspace.json

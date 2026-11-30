@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
-FALLBACK_ENV = ROOT.parent / "indie-atlas" / ".env"
+
 USAGE_LOG_PATH = ROOT / "server" / "data" / "usage_log.json"
 
 MODEL_PRICING: dict[str, tuple[float, float]] = {
@@ -200,8 +200,8 @@ DIFF_SYSTEM_PROMPT = """你是嚴謹的 SaaS 改價情報主編（如同 Financi
 
 
 def load_dotenv_chain() -> None:
-    """Load .env from local project first, then fallback to sibling indie-atlas/.env."""
-    for path in (ROOT / ".env", FALLBACK_ENV):
+    """Load configuration explicitly placed in this project."""
+    for path in (ROOT / ".env",):
         if not path.exists():
             continue
         for line in path.read_text(encoding="utf-8").splitlines():
@@ -266,9 +266,11 @@ def _call_structured(
     api_key: str | None = None,
     usage_kind: str = "extract",
 ) -> tuple[dict[str, Any], dict[str, Any]]:
-    from openai import OpenAI
-
     key = resolve_api_key(api_key)
+    try:
+        from openai import OpenAI
+    except ImportError as exc:
+        raise ValueError("本機即時抽取需要先安裝 requirements.txt 中的套件") from exc
     client = OpenAI(api_key=key)
     req: dict[str, Any] = {
         "model": model,
@@ -342,6 +344,8 @@ def compute_deterministic_plan_delta(
         if k not in new_plans:
             continue
         op, np_ = old_plans[k], new_plans[k]
+        if old_snap.get("currency") != new_snap.get("currency") or op.get("unit") != np_.get("unit"):
+            continue
         o_price = op.get("monthly_price")
         n_price = np_.get("monthly_price")
         if o_price is None or n_price is None:

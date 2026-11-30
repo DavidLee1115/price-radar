@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { deleteVendor, fetchVendorDetail, refreshVendor } from "../api";
+import { deleteVendor, fetchVendorDetail, refreshVendor, type RadarEnPack } from "../api";
 import { useLocale } from "../locale";
 import {
   BILLING_MODEL_LABELS,
@@ -10,14 +10,16 @@ import {
 } from "../types";
 
 interface VendorDrawerProps {
+  local: boolean;
+  english?: RadarEnPack | null;
   slug: string | null;
   model: string;
   onClose: () => void;
   onMutated: () => void;
 }
 
-export function VendorDrawer({ slug, model, onClose, onMutated }: VendorDrawerProps) {
-  const { t } = useLocale();
+export function VendorDrawer({ slug, model, local, english, onClose, onMutated }: VendorDrawerProps) {
+  const { locale, t } = useLocale();
   const [vendor, setVendor] = useState<VendorDetail | null>(null);
   const [changes, setChanges] = useState<ChangeEvent[]>([]);
   const [selectedSnapIdx, setSelectedSnapIdx] = useState<number>(0);
@@ -31,6 +33,7 @@ export function VendorDrawer({ slug, model, onClose, onMutated }: VendorDrawerPr
   useEffect(() => {
     if (!slug) return;
     let active = true;
+    setVendor(null);
     setLoading(true);
     setErrorMsg(null);
     setStatusMsg(null);
@@ -118,7 +121,7 @@ export function VendorDrawer({ slug, model, onClose, onMutated }: VendorDrawerPr
                   <h2>{vendor.name}</h2>
                   <span className="cat-tag">{t(vendor.category)}</span>
                 </div>
-                <p className="drawer-sub">{t(vendor.tagline)}</p>
+                <p className="drawer-sub">{locale === "en" && english?.vendors[vendor.slug] || t(vendor.tagline)}</p>
               </>
             ) : (
               <h2>{t("載入檔案中...")}</h2>
@@ -144,7 +147,7 @@ export function VendorDrawer({ slug, model, onClose, onMutated }: VendorDrawerPr
               >
                 {t("開啟官方定價頁")} ↗
               </a>
-              <button
+              {local && <><button
                 type="button"
                 className="btn btn-primary btn-sm"
                 disabled={refreshing}
@@ -159,7 +162,8 @@ export function VendorDrawer({ slug, model, onClose, onMutated }: VendorDrawerPr
               >
                 {t("貼上新版文本手動比對")}
               </button>
-              {vendor.is_custom && (
+              </>}
+              {local && vendor.is_custom && (
                 <button
                   type="button"
                   className="btn btn-danger-ghost btn-sm"
@@ -198,6 +202,7 @@ export function VendorDrawer({ slug, model, onClose, onMutated }: VendorDrawerPr
               <div className="drawer-section">
                 <h3 className="drawer-sec-title">{t("改價偵測與紅綠方案 Diff")}</h3>
                 {changes.map((ch) => {
+                  const translated = locale === "en" ? english?.changes[ch.id] : null;
                   const meta = CHANGE_TYPE_META[ch.change_type] || CHANGE_TYPE_META.no_change;
                   return (
                     <div key={ch.id} className="drawer-change-box">
@@ -207,11 +212,11 @@ export function VendorDrawer({ slug, model, onClose, onMutated }: VendorDrawerPr
                           {ch.from_date} → {ch.to_date}
                         </span>
                       </div>
-                      <h4 className="drawer-change-headline">{t(ch.headline)}</h4>
-                      <p className="change-summary">{t(ch.summary)}</p>
+                      <h4 className="drawer-change-headline">{translated?.headline_en || t(ch.headline)}</h4>
+                      <p className="change-summary">{translated?.summary_en || t(ch.summary)}</p>
                       <div className="buyer-impact">
                         <strong>{t("續約建議：")}</strong>
-                        <span>{t(ch.impact_for_buyers)}</span>
+                        <span>{translated?.impact_en || t(ch.impact_for_buyers)}</span>
                       </div>
                       <div className="drawer-diff-list">
                         {ch.tier_diffs.map((td, idx) => {
@@ -269,7 +274,7 @@ export function VendorDrawer({ slug, model, onClose, onMutated }: VendorDrawerPr
                   <div className="snap-meta-bar">
                     <span>
                       <strong>{t("計費模式：")}</strong>
-                      {t(BILLING_MODEL_LABELS[currentSnap.billing_model] || currentSnap.billing_model)}
+                      {t(BILLING_MODEL_LABELS[currentSnap.billing_model] || "—")}
                     </span>
                     <span>
                       <strong>{t("年繳優惠：")}</strong>
@@ -283,6 +288,7 @@ export function VendorDrawer({ slug, model, onClose, onMutated }: VendorDrawerPr
                     </a>
                   </div>
 
+                  {currentSnap.usable === false && <p>{t("此快照的產品或價格資訊不足，無法使用。")}</p>}
                   <p className="snap-summary">{t(currentSnap.page_summary)}</p>
 
                   <div className="plan-cards-grid">

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 import json
 from pathlib import Path
 import re
@@ -35,7 +35,7 @@ BILLING_MODEL_LABELS = {
 
 def slugify(text: str) -> str:
     s = re.sub(r"[^a-zA-Z0-9]+", "-", text.strip().lower()).strip("-")
-    return s or "custom-saas"
+    return s or re.sub(r"[^\w]+", "-", text.strip().lower()).strip("-") or "custom-saas"
 
 
 def _empty_db() -> dict[str, Any]:
@@ -49,18 +49,20 @@ def _empty_db() -> dict[str, Any]:
     }
 
 
-def load_db() -> dict[str, Any]:
-    if not DB_PATH.exists():
+def load_db(path: Path | None = None) -> dict[str, Any]:
+    path = path or DB_PATH
+    if not path.exists():
         return _empty_db()
-    return json.loads(DB_PATH.read_text(encoding="utf-8"))
+    return json.loads(path.read_text(encoding="utf-8"))
 
 
-def save_db(db: dict[str, Any]) -> None:
-    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+def save_db(db: dict[str, Any], path: Path | None = None) -> None:
+    path = path or DB_PATH
+    path.parent.mkdir(parents=True, exist_ok=True)
     db["updated_at"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
-    tmp = DB_PATH.with_suffix(".tmp.json")
+    tmp = path.with_suffix(".tmp.json")
     tmp.write_text(json.dumps(db, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    tmp.replace(DB_PATH)
+    tmp.replace(path)
 
 
 def find_vendor(db: dict[str, Any], slug: str) -> dict[str, Any] | None:
@@ -161,7 +163,7 @@ def build_radar_payload(db: dict[str, Any]) -> dict[str, Any]:
     change_by_vendor: dict[str, dict[str, Any]] = {}
     for ch in changes:
         slug = ch["vendor_slug"]
-        if slug not in change_by_vendor:
+        if slug not in change_by_vendor or ch["to_date"] > change_by_vendor[slug]["to_date"]:
             change_by_vendor[slug] = ch
 
     vendor_rows: list[dict[str, Any]] = []
@@ -173,6 +175,8 @@ def build_radar_payload(db: dict[str, Any]) -> dict[str, Any]:
         oldest = snaps[0] if len(snaps) >= 2 else None
         entry_price, team_price, entry_display = compute_entry_and_team_prices(latest)
         latest_ch = change_by_vendor.get(v["slug"])
+        if latest and latest_ch and latest_ch.get("to_snapshot_id") != latest["id"]:
+            latest_ch = None
 
         vendor_rows.append(
             {
@@ -190,6 +194,7 @@ def build_radar_payload(db: dict[str, Any]) -> dict[str, Any]:
                 "billing_model": latest.get("billing_model") if latest else None,
                 "has_free_tier": latest.get("has_free_tier") if latest else None,
                 "annual_discount_note": latest.get("annual_discount_note") if latest else "",
+                "currency": latest.get("currency") if latest else None,
                 "entry_monthly_price": entry_price,
                 "entry_price_display": entry_display,
                 "team_monthly_price": team_price,
@@ -220,7 +225,7 @@ def build_radar_payload(db: dict[str, Any]) -> dict[str, Any]:
     alert_count = sum(
         1
         for c in material_changes
-        if c.get("change_type") in ("price_increase", "free_tier_cut") or c.get("severity") == "high"
+        if c.get("severity") == "high"
     )
 
     stats = {
@@ -245,23 +250,27 @@ def build_radar_payload(db: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def generate_weekly_brief_markdown(db: dict[str, Any]) -> str:
+def generate_weekly_brief_markdown(db: dict[str, Any], as_of: datetime | None = None) -> str:
     """Render an editorial Markdown weekly pricing radar report ready for sharing."""
     payload = build_radar_payload(db)
     stats = payload["stats"]
-    today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    end = (as_of or datetime.now(timezone.utc)).date()
+    start = end - timedelta(days=6)
+    material = [
+        c for c in payload["changes"] if c.get("has_material_change")
+        and str(start) <= c.get("detected_at", "")[:10] <= str(end)
+    ]
 
     lines = [
         f"# 價變雷達週報 · {payload['vertical_title']}",
-        f"> 更新日期：{today} ｜ 監控標的：{stats['tracked_vendors']} 家 ｜ 歷史雙期對照：{stats['vendors_with_history']} 家 ｜ 偵測實質異動：{stats['material_changes']} 起",
+        f"> 收錄週期（UTC）：{start} 至 {end} ｜ 本週新增候選區間：{len(material)} ｜ 監控清單：{stats['tracked_vendors']} 家。收錄日期並非改價生效日；金額與計費條件請核對來源。",
         "",
         "## 一、重點改價與條款警報",
         "",
     ]
 
-    material = [c for c in payload["changes"] if c.get("has_material_change")]
     if not material:
-        lines.append("本期監控標的均維持原公開定價，未偵測到實質方案變動。")
+        lines.append("本期沒有新增符合收錄條件的候選區間。")
     else:
         for idx, ch in enumerate(material, 1):
             label = CHANGE_TYPE_LABELS.get(ch["change_type"], ch["change_type"])
@@ -270,7 +279,7 @@ def generate_weekly_brief_markdown(db: dict[str, Any]) -> str:
             lines.append(
                 f"- **類型**：`{label}`（{sev}）｜**對照區間**：`{ch['from_date']}` → `{ch['to_date']}`"
             )
-            lines.append(f"- **事實摘要**：{ch['summary']}")
+            lines.append(f"- **模型摘要，待核對**：{ch['summary']}")
             lines.append(f"- **採購／續約建議**：{ch['impact_for_buyers']}")
             for td in ch.get("tier_diffs", []):
                 if td.get("action") == "unchanged":
@@ -280,7 +289,7 @@ def generate_weekly_brief_markdown(db: dict[str, Any]) -> str:
                     f"  - `{td['plan_name']}`：{td['old_price_display']} → {td['new_price_display']}{pct} — {td['detail']}"
                 )
             lines.append(
-                f"- **查證來源**：[歷史快照]({ch['from_source_url']}) ｜ [最新定價頁]({ch['to_source_url']})"
+                f"- **查證來源**：[前期來源]({ch['from_source_url']}) ｜ [後期來源]({ch['to_source_url']})"
             )
             lines.append("")
 
@@ -298,7 +307,7 @@ def generate_weekly_brief_markdown(db: dict[str, Any]) -> str:
         ch_lbl = (
             CHANGE_TYPE_LABELS.get(v["latest_change"]["change_type"], "有異動")
             if v.get("latest_change") and v["latest_change"].get("has_material_change")
-            else "穩定／單期"
+            else "未標記或資料不足"
         )
         lines.append(
             f"| [{v['name']}]({v['pricing_url']}) | {v['category']} | {bm} | {free} | "
@@ -306,7 +315,7 @@ def generate_weekly_brief_markdown(db: dict[str, Any]) -> str:
         )
 
     lines.append("")
-    lines.append("---\n*Generated by 價變雷達 · PriceRadar（所有數據附公開來源與原文引用，請以官方最終結帳頁為準）*")
+    lines.append("---\n*Generated by 價變雷達 · PriceRadar（價格與配額為公開頁面的模型摘錄，請核對日期與官方結帳條件）*")
     return "\n".join(lines)
 
 

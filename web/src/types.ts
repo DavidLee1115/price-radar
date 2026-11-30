@@ -31,6 +31,7 @@ export interface PricingPlan {
 }
 
 export interface PricingSnapshot {
+  usable?: boolean;
   id: string;
   captured_at: string;
   source_type: "live" | "wayback" | "manual_paste";
@@ -102,6 +103,7 @@ export interface VendorSummary {
   billing_model: BillingModel | null;
   has_free_tier: boolean | null;
   annual_discount_note: string;
+  currency?: string | null;
   entry_monthly_price: number | null;
   entry_price_display: string;
   team_monthly_price: number | null;
@@ -172,7 +174,7 @@ export const CHANGE_TYPE_META: Record<
   tier_restructure: { label: "方案重整", tone: "warn" },
   quota_change: { label: "配額條款異動", tone: "warn" },
   price_decrease: { label: "降價優惠", tone: "success" },
-  no_change: { label: "維持原價", tone: "neutral" },
+  no_change: { label: "模型未標記異動", tone: "neutral" },
 };
 
 export const BILLING_MODEL_LABELS: Record<BillingModel, string> = {

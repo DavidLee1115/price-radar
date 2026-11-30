@@ -1,38 +1,19 @@
-# 價變雷達 · PriceRadar
+# PriceRadar 定价档案
 
-> 垂直 SaaS 公開定價監控與歷史改價核對局（聚焦 **AI 開發與獨立開發者基礎設施**）。自動對照公開定價頁實時快照與 Wayback Machine 歷史存檔，以紅綠 Diff 呈現漲價、收緊免費版、計費模式轉型與原文引證，並提供一鍵匯出每週改價簡報與即貼即拆工作台。
+查找 SaaS 两个观察日期之间的定价线索、打开当期来源、对照最多四家产品的方案，以及导出一周新增收录的 Markdown 简报。页面摘要支持繁体、简体和英文，详细方案说明、未标记区间和简报以中文为主。
 
-## 核心特色
+截至 2026-12-01，[公开数据](web/public/data/radar.json)收录 231 款产品、648 份快照。快照数包含未能提取该产品方案的抓取。公开的 191 个比较区间中，116 个被模型标记为候选变化，其余 75 个未被标记。每个比较区间连接同一产品的两次观察，同一产品可以出现多次。变化候选由模型标记，判断时需核对两期的方案、币别和账期。
 
-- **真實雙期快照與原文引證**：同時保存 Wayback Machine 歷史快照與最新公開定價頁，每條結論均附原文片段（`evidence_quote`）與原始連結供人工核對。
-- **SHA-256 指紋防重跑（省額度設計）**：巡檢抓取時先正規化頁面文字並比對雜湊指紋，內容未變動直接跳過 AI 抽取（花費 `US$0`）。
-- **結構化方案抽取＋紅綠 Diff**：採用 OpenAI `gpt-6.1-terra`（`reasoning: { effort: "none" }`）Strict Structured Outputs，精準拆解月付／年付折算價、計費單位、免費配額與漲跌百分比。
-- **橫向定價矩陣與並排對照**：一覽全賽道計費模式、免費版與入門價，支援勾選 2–4 家競品並排比對完整方案表。
-- **即貼即拆實驗台（支援 URL 抓取 / 文字貼上 / BYOK）**：貼上任意公開定價頁網址或全文即可秒拆方案結構、加入監控清單並自動觸發 Diff。
-- **每週改價簡報匯出＋繁簡一鍵切換**：一鍵匯出 Markdown 週報，右上角內建 `繁 | 简` 即時切換與本機 API 花費計量表。
+2026-11-29 底稿有 419 个比较，其中 216 个比较的两端均来自 Wayback，201 个从 Wayback 比到直接抓取的页面，2 个比较两端均为直接抓取。旧仓库简介中的 331 是底稿被模型标记的区间数。实际调价次数仍需逐一核对。[历次筛选和复核记录](docs/AUDIT.md)
 
-## 快速啟動
+## 使用
 
-雙擊根目錄的 `啟動 PriceRadar.command`，或於終端機執行：
+静态版提供浏览、筛选、资料展开、方案矩阵和简报下载。[打开免费档案](https://davidlee1115.github.io/price-radar/) · [2026-11-30 发布记录](docs/DEPLOYMENT.md)。动态功能通过本机 Python 服务提供。
 
-```bash
-# 1. 編譯前端
-cd web && npm install && npm run build && cd ..
+1. 使用 Python 3.10+ 和 Node 22.12+。双击 `啟動 PriceRadar.command`，或在 `web` 中执行 `npm ci && npm run build`，再从项目根目录运行 `python3 server/app.py --port 8789`，打开 http://127.0.0.1:8789 。
+2. 选择使用本机抽取时，在本项目虚拟环境安装 `pip install -r requirements.txt`。通过本项目的 `.env` 或页面临时输入个人金钥。首次抽取、新文本及历史比对会发送给 OpenAI 并计费。相同最新正文的重复巡检跳过模型。可贴 URL 或纯文本；针对本机代理使用保留测试地址的情形，URL 抓取以 Cloudflare 公共 DNS 解析该公开域名，逐跳验证公开地址。
+3. 运行 `python3 server/batch_pipeline.py export-static` 从本机底稿重建静态资料，运行 `python3 -m unittest discover -s server/tests -v` 验证。导出时从已审核的英文摘要中保留对应记录，新采集资料需另补英文摘要。构建或导出只会更改本地文件。
 
-# 2. （選用）批次抓取 200+ 家公開定價頁＋多期 Wayback 歷史快照並以 5 折 Batch API 更新資料庫
-python3 server/batch_pipeline.py crawl --workers 10
-python3 server/batch_pipeline.py extract --dry-run
-python3 server/batch_pipeline.py extract --action submit
+## 来源和使用范围
 
-# 3. 匯出靜態 JSON 供 GitHub Pages 部署
-python3 server/batch_pipeline.py export-static
-
-# 4. 啟動本機伺服器（http://127.0.0.1:8789）
-python3 server/app.py --port 8789
-```
-
-## 測試
-
-```bash
-python3 -m unittest discover -s server/tests -v
-```
+原站厂商保有页面文字的相关权利。修订后的静态导出不包括整段抓取正文，保留来源网址与能定位到来源的短摘录，每处最多 180 字符。未取得的第三方再分发授权不包含在本项目内。历史副本和批次中间文件保存在本机忽略目录。对外分享时可链接具体来源并引用必要事实；将整库作为商业数据转授仍需另行核查。

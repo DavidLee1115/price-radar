@@ -105,7 +105,7 @@ export function ChangeFeed({ changes, categories, enMap, onSelectVendor }: Chang
                 checked={showStable}
                 onChange={(e) => setShowStable(e.target.checked)}
               />
-              <span>{t(`顯示維持原價標的（${stableCount}）`)}</span>
+              <span>{t(`顯示模型未標記異動的區間（${stableCount}）`)}</span>
             </label>
           )}
         </div>
@@ -114,7 +114,7 @@ export function ChangeFeed({ changes, categories, enMap, onSelectVendor }: Chang
       {filtered.length === 0 ? (
         <div className="empty-card">
           <h3>{t("此篩選條件下尚無改價紀錄")}</h3>
-          <p>{t("你可以切換分類、勾選顯示維持原價標的，或切到「即貼即拆」主動追蹤新的定價頁。")}</p>
+          <p>{t("你可以切換分類或清除搜尋條件。")}</p>
         </div>
       ) : (
         <div className="change-grid">
@@ -187,11 +187,11 @@ export function ChangeFeed({ changes, categories, enMap, onSelectVendor }: Chang
                 <footer className="change-card-foot">
                   <div className="source-links">
                     <a href={ev.from_source_url} target="_blank" rel="noreferrer">
-                      {t("歷史快照出處")} ↗
+                      {t("前期來源")} ↗
                     </a>
                     <span className="sep">·</span>
                     <a href={ev.to_source_url} target="_blank" rel="noreferrer">
-                      {t("最新定價原頁")} ↗
+                      {t("後期來源")} ↗
                     </a>
                   </div>
 
@@ -244,13 +244,13 @@ export function ChangeFeed({ changes, categories, enMap, onSelectVendor }: Chang
                                 <div className="evidence-label">
                                   {t("舊版原文引證")} ({ev.from_date})
                                 </div>
-                                <blockquote>{td.evidence_old || t("（舊版無此方案）")}</blockquote>
+                                <blockquote>{td.evidence_old || t("（未定位到原文）")}</blockquote>
                               </div>
                               <div className="evidence-box evidence-new">
                                 <div className="evidence-label">
                                   {t("新版原文引證")} ({ev.to_date})
                                 </div>
-                                <blockquote>{td.evidence_new || t("（新版已下架）")}</blockquote>
+                                <blockquote>{td.evidence_new || t("（未定位到原文）")}</blockquote>
                               </div>
                             </div>
                           )}

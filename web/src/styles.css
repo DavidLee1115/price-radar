@@ -655,6 +655,10 @@ a:hover {
 }
 
 .delta-chip {
+  max-width: 100%;
+  min-width: 0;
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
   display: inline-flex;
   align-items: center;
   gap: 7px;
@@ -688,6 +692,8 @@ a:hover {
   border-color: var(--warn-border);
   color: var(--warn);
 }
+
+.delta-val { min-width: 0; white-space: normal; }
 
 .delta-plan {
   font-weight: 700;

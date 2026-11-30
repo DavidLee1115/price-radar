@@ -26,7 +26,7 @@ export function PricingMatrix({ vendors, categories, enVendors, onSelectVendor }
   const toggleCompare = (slug: string) => {
     setCompareSlugs((prev) => {
       if (prev.includes(slug)) return prev.filter((s) => s !== slug);
-      if (prev.length >= 4) return [...prev.slice(1), slug];
+      if (prev.length >= 4) return prev;
       return [...prev, slug];
     });
   };
@@ -51,6 +51,10 @@ export function PricingMatrix({ vendors, categories, enVendors, onSelectVendor }
       if (sortBy === "name") return a.name.localeCompare(b.name) * dir;
       if (sortBy === "plan_count") return (a.plan_count - b.plan_count) * dir;
       if (sortBy === "entry_monthly_price") {
+        const currencyOrder = (a.currency || "").localeCompare(b.currency || "");
+        if (currencyOrder !== 0) return currencyOrder;
+        if (a.entry_monthly_price === null) return b.entry_monthly_price === null ? 0 : 1;
+        if (b.entry_monthly_price === null) return -1;
         const av = a.entry_monthly_price ?? 99999;
         const bv = b.entry_monthly_price ?? 99999;
         return (av - bv) * dir;
@@ -188,6 +192,7 @@ export function PricingMatrix({ vendors, categories, enVendors, onSelectVendor }
                     <input
                       type="checkbox"
                       checked={isChecked}
+                      disabled={!isChecked && compareSlugs.length >= 4}
                       onChange={() => toggleCompare(v.slug)}
                       aria-label={t(`選擇對比 ${v.name}`)}
                     />
@@ -219,7 +224,7 @@ export function PricingMatrix({ vendors, categories, enVendors, onSelectVendor }
                       "—"
                     )}
                   </td>
-                  <td className="mono price-cell">{v.entry_price_display}</td>
+                  <td className="mono price-cell">{v.entry_price_display}<small style={{display:"block"}}>{v.currency || "—"} · {v.latest_date}</small></td>
                   <td className="mono">{v.plan_count}</td>
                   <td className="discount-cell">{v.annual_discount_note ? t(v.annual_discount_note) : "—"}</td>
                   <td>
@@ -227,10 +232,10 @@ export function PricingMatrix({ vendors, categories, enVendors, onSelectVendor }
                       <span className={`badge badge-sm badge-${chMeta.tone}`} title={t(ch.headline)}>
                         {t(chMeta.label)}
                       </span>
-                    ) : v.snapshot_count >= 2 ? (
-                      <span className="badge badge-sm badge-neutral">{t("雙期穩定")}</span>
+                    ) : ch ? (
+                      <span className="badge badge-sm badge-neutral">{t("模型未標記異動")}</span>
                     ) : (
-                      <span className="badge badge-sm badge-neutral">{t("首期建檔")}</span>
+                      <span className="badge badge-sm badge-neutral">{t("缺少可比較區間")}</span>
                     )}
                   </td>
                   <td style={{ textAlign: "right" }}>

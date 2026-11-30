@@ -2,25 +2,11 @@ import type { ChangeEvent, HealthInfo, PricingSnapshot, RadarPayload, VendorDeta
 
 const BYOK_KEY = "price-radar-openai-key";
 
-export function getStoredByok(): string {
-  try {
-    return window.localStorage.getItem(BYOK_KEY) || "";
-  } catch {
-    return "";
-  }
-}
+let activeKey = "";
+try { window.localStorage.removeItem(BYOK_KEY); } catch { /* storage unavailable */ }
 
-export function setStoredByok(key: string): void {
-  try {
-    if (key.trim()) {
-      window.localStorage.setItem(BYOK_KEY, key.trim());
-    } else {
-      window.localStorage.removeItem(BYOK_KEY);
-    }
-  } catch {
-    // ignore
-  }
-}
+export function getStoredByok(): string { return activeKey; }
+export function setStoredByok(key: string): void { activeKey = key.trim(); }
 
 function buildHeaders(extra?: Record<string, string>): HeadersInit {
   const headers: Record<string, string> = {
@@ -42,7 +28,8 @@ async function handleJson<T>(res: Response): Promise<T> {
   return data as T;
 }
 
-let staticModeDetected = false;
+let staticModeDetected = !["localhost", "127.0.0.1"].includes(window.location.hostname);
+export function localToolsEnabled() { return !staticModeDetected; }
 let staticVendorsCache: Record<string, { vendor: VendorDetail; changes: ChangeEvent[] }> | null = null;
 
 function staticAssetUrl(relPath: string): string {
@@ -59,7 +46,7 @@ async function fetchStaticJson<T>(relPath: string): Promise<T> {
 }
 
 export async function fetchHealth(): Promise<HealthInfo> {
-  try {
+  if (!staticModeDetected) try {
     const res = await fetch("/api/health");
     const ctype = res.headers.get("content-type") || "";
     if (res.ok && ctype.includes("application/json")) {
@@ -69,15 +56,14 @@ export async function fetchHealth(): Promise<HealthInfo> {
     // Fall through to static mode
   }
   staticModeDetected = true;
-  const radar = await fetchStaticJson<RadarPayload>("data/radar.json");
   return {
     ok: true,
     has_server_key: false,
     default_model: "gpt-6.1-terra",
     session_total_usd: 0,
     session_runs: 0,
-    tracked_vendors: radar.stats.tracked_vendors,
-    total_changes: radar.changes.length,
+    tracked_vendors: 0,
+    total_changes: 0,
   };
 }
 

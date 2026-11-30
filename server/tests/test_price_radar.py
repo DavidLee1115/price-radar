@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import datetime, timezone
 import sys
 import unittest
 from pathlib import Path
@@ -131,6 +132,8 @@ class PriceRadarCoreTests(unittest.TestCase):
                 "vendor_slug": "acme-ai",
                 "vendor_name": "Acme AI",
                 "category": "AI 編程與代理",
+                "detected_at": "2026-11-29T00:00:00+00:00",
+                "from_snapshot_id":s1["id"], "to_snapshot_id":s2["id"],
                 "from_date": "2025-11-01",
                 "to_date": "2026-11-28",
                 "from_source_url": s1["source_url"],
@@ -162,9 +165,10 @@ class PriceRadarCoreTests(unittest.TestCase):
         self.assertEqual(entry, 25.0)
         self.assertEqual(display, "$25/mo")
 
-        md = generate_weekly_brief_markdown(db)
+        md = generate_weekly_brief_markdown(db, datetime(2026, 11, 30, tzinfo=timezone.utc))
         self.assertIn("Acme AI", md)
         self.assertIn("+25.0%", md)
+        self.assertNotIn("+25.0%", generate_weekly_brief_markdown(db, datetime(2026, 12, 8, tzinfo=timezone.utc)))
 
     def test_cost_calculation(self) -> None:
         self.assertAlmostEqual(calc_cost("gpt-6.1-terra", 1_000_000, 0), 1.0)

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import {
   fetchHealth,
+  localToolsEnabled,
   fetchRadar,
   fetchRadarEn,
   fetchWeeklyBrief,
@@ -76,6 +77,7 @@ export default function App() {
   };
 
   const stats = radar?.stats;
+  const local = !!health && localToolsEnabled();
 
   return (
     <div className="app-shell">
@@ -98,17 +100,15 @@ export default function App() {
         </span>
         <div style={{ display: "flex", gap: 14, flexWrap: "wrap" }}>
           <a href="https://davidlee1115.github.io/rebuttal-atlas/" style={{ color: "#4e5664", textDecoration: "none", fontWeight: 600 }}>
-            RebuttalAtlas (18.5k ICLR)
+            RebuttalAtlas
           </a>
           <a href="https://davidlee1115.github.io/price-radar/" style={{ color: "#141923", textDecoration: "underline", fontWeight: 700 }}>
-            PriceRadar (231 SaaS)
+            PriceRadar
           </a>
           <a href="https://davidlee1115.github.io/privacy-radar/" style={{ color: "#4e5664", textDecoration: "none", fontWeight: 600 }}>
-            PrivacyRadar (216 Audits)
+            PrivacyRadar
           </a>
-          <a href="https://github.com/DavidLee1115/indie-atlas" target="_blank" rel="noreferrer" style={{ color: "#4e5664", textDecoration: "none", fontWeight: 600 }}>
-            Indie Atlas (3.8k)
-          </a>
+          <span>Indie Atlas · Preview</span>
         </div>
       </nav>
 
@@ -124,13 +124,13 @@ export default function App() {
                 <span className="brand-en mono">PriceRadar</span>
               </div>
               <p className="brand-sub">
-                {t("AI 開發與 SaaS 公開定價監控局 · 只賣可核對的改價證據與歷史快照")}
+                {t("開發工具與 SaaS 定價歷史資料庫")}
               </p>
             </div>
           </div>
 
           <div className="masthead-tools">
-            <select
+            {local && <select
               className="model-select mono"
               value={model}
               onChange={(e) => setModel(e.target.value)}
@@ -138,13 +138,13 @@ export default function App() {
             >
               <option value="gpt-6.1-terra">gpt-6.1-terra</option>
               <option value="gpt-6-luna">gpt-6-luna (經濟)</option>
-            </select>
+            </select>}
 
             <button type="button" className="btn btn-secondary btn-sm" onClick={handleOpenBrief}>
               {t("匯出每週簡報")}
             </button>
 
-            <button
+            {local && <button
               type="button"
               className={`btn btn-ghost btn-sm ${hasByok ? "btn-key-active" : ""}`}
               onClick={() => setShowKeyModal(true)}
@@ -154,11 +154,11 @@ export default function App() {
                 : health?.has_server_key
                 ? t("金鑰設定")
                 : t("填入 API Key")}
-            </button>
+            </button>}
 
-            {health && (
-              <div className="cost-pill mono" title={t("本機累計 OpenAI API 實際花費")}>
-                API US${health.session_total_usd.toFixed(4)}
+            {local && health && (
+              <div className="cost-pill mono" title={t("依本機費率表估算的累計 API 費用")}>
+                ≈ US${health.session_total_usd.toFixed(4)}
               </div>
             )}
 
@@ -195,40 +195,40 @@ export default function App() {
         <section className="hero-banner">
           <div className="hero-copy">
             <div className="issue-kicker mono">
-              VERTICAL SAAS PRICING INTELLIGENCE ·{" "}
-              {radar?.updated_at ? `UPDATED ${radar.updated_at.slice(0, 10)}` : "LIVE ARCHIVE"}
+              PRICING ARCHIVE ·{" "}
+              {radar?.updated_at ? `UPDATED ${radar.updated_at.slice(0, 10)}` : "ARCHIVE"}
             </div>
             <h2>{t(radar?.vertical_title || "AI 開發與獨立開發者 SaaS 基礎設施")}</h2>
             <p>
               {t(
-                "以公開定價頁實時快照對照 Wayback Machine 歷史存檔，逐檔標記漲跌幅度、免費版收緊與計費模式轉型。每條結論皆附原文片段與來源連結，正文指紋不變絕不重跑模型。"
+                "每個區間比較同一產品相鄰兩次快照。模型標記可能有變化的區間，同一產品可以出現多次。請用兩期來源核對方案、幣別與付款週期。快照日期是觀察日期。"
               )}
             </p>
           </div>
 
-          {stats && (
+          {radar && stats && (
             <div className="kpi-strip">
               <div className="kpi-card">
-                <span className="kpi-label">{t("監控產品")}</span>
+                <span className="kpi-label">{t("收錄產品")}</span>
                 <strong className="kpi-val mono">{stats.tracked_vendors}</strong>
-                <span className="kpi-sub">{t(`${stats.vendors_with_history} 家含歷史雙期`)}</span>
+                <span className="kpi-sub">{locale === "en" ? `${stats.vendors_with_history} with multiple captures` : t(`${stats.vendors_with_history} 項有多份快照`)}</span>
               </div>
               <div className="kpi-card kpi-alert">
-                <span className="kpi-label">{t("偵測實質改價")}</span>
+                <span className="kpi-label">{t("候選異動區間")}</span>
                 <strong className="kpi-val mono">{stats.material_changes}</strong>
-                <span className="kpi-sub">{t(`${stats.high_alerts} 起高關注警報`)}</span>
+                <span className="kpi-sub">{locale === "en" ? `out of ${radar.changes.length} published intervals` : t(`共收錄 ${radar.changes.length} 個比較區間`)}</span>
               </div>
               <div className="kpi-card kpi-shift">
-                <span className="kpi-label">{t("漲價／縮免費")}</span>
+                <span className="kpi-label">{t("疑似漲價或縮減免費版")}</span>
                 <strong className="kpi-val mono">
                   {stats.price_increases + stats.free_tier_cuts}
                 </strong>
-                <span className="kpi-sub">{t(`${stats.model_shifts} 起計費轉型`)}</span>
+                <span className="kpi-sub">{locale === "en" ? `${stats.model_shifts} billing-model candidates` : t(`${stats.model_shifts} 個區間疑似調整計費方式`)}</span>
               </div>
               <div className="kpi-card">
-                <span className="kpi-label">{t("存檔快照總數")}</span>
+                <span className="kpi-label">{t("收錄快照")}</span>
                 <strong className="kpi-val mono">{stats.total_snapshots}</strong>
-                <span className="kpi-sub">{t("SHA-256 防重跑")}</span>
+                <span className="kpi-sub">{t("含歷史存檔與直接抓取")}</span>
               </div>
             </div>
           )}
@@ -255,7 +255,7 @@ export default function App() {
             {t("橫向定價矩陣")}
             {stats && <span className="tab-count mono">{stats.tracked_vendors}</span>}
           </button>
-          <button
+          {local && <button
             type="button"
             role="tab"
             aria-selected={tab === "inspector"}
@@ -264,60 +264,11 @@ export default function App() {
           >
             {t("即貼即拆實驗台")}
             <span className="tab-pill">{t("＋追蹤新目標")}</span>
-          </button>
+          </button>}
         </nav>
 
         {error && <div className="alert alert-error">{t(error)}</div>}
         {loading && <div className="empty-card">{t("正在讀取定價快照與改價情報庫...")}</div>}
-
-        {radarEn?.report && tab === "feed" && (
-          <section
-            style={{
-              background: "#fff",
-              border: "1px solid #e2dac9",
-              borderRadius: 10,
-              padding: "16px 20px",
-              marginBottom: 18,
-            }}
-          >
-            <div className="mono" style={{ fontSize: 11, letterSpacing: "0.08em", color: "#68707d", marginBottom: 4 }}>
-              2024–2026 EXECUTIVE PRICING FINDINGS
-            </div>
-            <h3 style={{ margin: "0 0 12px", fontSize: 18 }}>
-              {locale === "en" ? radarEn.report.title_en : t(radarEn.report.title_zh)}
-            </h3>
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: "repeat(auto-fit, minmax(230px, 1fr))",
-                gap: 12,
-              }}
-            >
-              {radarEn.report.takeaways.map((tk, idx) => (
-                <div
-                  key={idx}
-                  style={{
-                    background: "#faf8f3",
-                    border: "1px solid #e7e0d2",
-                    borderLeft: "3px solid #c0392b",
-                    borderRadius: 6,
-                    padding: "11px 13px",
-                  }}
-                >
-                  <div className="mono" style={{ fontWeight: 800, fontSize: 15, color: "#b4332a", marginBottom: 3 }}>
-                    {tk.metric}
-                  </div>
-                  <div style={{ fontWeight: 700, fontSize: 13.5, marginBottom: 3 }}>
-                    {locale === "en" ? tk.title_en : t(tk.title_zh)}
-                  </div>
-                  <div style={{ fontSize: 12.5, color: "#555d6b", lineHeight: 1.5 }}>
-                    {locale === "en" ? tk.body_en : t(tk.body_zh)}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
 
         {!loading && radar && tab === "feed" && (
           <ChangeFeed
@@ -352,7 +303,7 @@ export default function App() {
         <div className="footer-inner">
           <span>{t("價變雷達 · PriceRadar — 公開定價快照與歷史改價核對工具")}</span>
           <span className="muted-inline">
-            {t("所有價格皆附官方定價頁或 Wayback Machine 原始連結，正式採購請以廠商結帳頁為準。")}
+            {t("歷史價格請核對當期來源，現行價格請以廠商結帳頁為準。")}
           </span>
         </div>
       </footer>
@@ -360,6 +311,8 @@ export default function App() {
       <VendorDrawer
         slug={selectedSlug}
         model={model}
+        local={local}
+        english={radarEn}
         onClose={() => setSelectedSlug(null)}
         onMutated={loadAll}
       />
@@ -386,7 +339,7 @@ export default function App() {
             </div>
             <p className="modal-desc">
               {health?.has_server_key
-                ? t("本機伺服器已載入 .env 金鑰，可直接使用；若想切換為個人金鑰，可於下方填入（僅存於瀏覽器 localStorage）。")
+                ? t("本機伺服器已載入 .env 金鑰，可直接使用；若想切換為個人金鑰，可於下方填入（僅在此頁開啟期間有效）。")
                 : t("伺服器尚未偵測到 OPENAI_API_KEY，請填入你的 OpenAI 金鑰以啟用即時拆解與巡檢比對。")}
             </p>
             <form onSubmit={handleSaveByok} className="inspector-form">

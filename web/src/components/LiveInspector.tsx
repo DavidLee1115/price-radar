@@ -60,7 +60,7 @@ export function LiveInspector({ categories, model, onSaved }: LiveInspectorProps
     setResult(null);
     try {
       const res = await inspectPricing({
-        url: mode === "url" ? url : url || undefined,
+        url: mode === "url" ? url : undefined,
         raw_text: mode === "paste" ? rawText : undefined,
         vendor_name: vendorName || undefined,
         category,
@@ -91,7 +91,7 @@ export function LiveInspector({ categories, model, onSaved }: LiveInspectorProps
           <h2>{t("即貼即拆實驗台")}</h2>
           <p>
             {t(
-              "輸入任意公開 SaaS 定價頁網址，或直接貼上頁面全文。引擎會用 Structured Outputs 抽取標準化方案表、原文引證與核心配額，並可一鍵加入雷達追蹤名單。"
+              "提交後會將定價文字傳給 OpenAI，使用本機或本頁設定的金鑰並產生費用。可選擇把抽取的方案加入本機追蹤名單。"
             )}
           </p>
         </div>
@@ -197,7 +197,7 @@ export function LiveInspector({ categories, model, onSaved }: LiveInspectorProps
             <h3>{t("等待拆解目標")}</h3>
             <p>
               {t(
-                "支援自動識別月付／年付折算價、計費單位、免費額度、隱藏用量限制與原文引證。平均單頁分析花費僅約 US$0.004 – US$0.009。"
+                "支援自動識別月付／年付折算價、計費單位、免費額度、隱藏用量限制與原文引證。費用依模型及實際用量而定。"
               )}
             </p>
           </div>
