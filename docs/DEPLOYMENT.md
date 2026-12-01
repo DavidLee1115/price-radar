@@ -1,5 +1,14 @@
 # PriceRadar 公网发布验收
 
+## 2026-12-01 发布材料
+
+正式入口仍为 [PriceRadar](https://davidlee1115.github.io/price-radar/)。发布用的中英文长短文、桌面案例、手机案例和四栏对比实图均见[发布稿](LAUNCH_POST.md)。三个截图取自未登录 Chrome 的真实页面。分享卡和 SEO 元数据已经同步到同一站点，数据与应用脚本沿用 12 月 1 日基线。[本轮 Pages 提交](https://github.com/DavidLee1115/price-radar/commit/080bb901ca025572b715a15ab3fa34fe79f2b38d) · [前版 Pages](https://github.com/DavidLee1115/price-radar/commit/b5cf39d99663cd51291931783d3ba559ade9d94f) · [前版源码](https://github.com/DavidLee1115/price-radar/commit/bfa21357ce61fde6d1139dadcccb2f40eb297bf1)
+
+从标准公网地址重新取回 radar.json，SHA-256 为 `eb314a064ddfe45337231d2e0b0131b26ce3d5f2849a0e7d4de127977bc005dc`；231 款产品、648 份抓取、191 个公开比较区间、116 个候选变化。CodeRabbit Pro 两期回放均返回 HTTP 200，成功重新定位 15 和 30 美元的月付原文。
+
+## 2026-11-30 历史部署
+
+
 2026-11-30 14:51（台北），未登录 Chrome 首次打开标准分享链接后，页面成功载入 231 家厂商、648 份快照和 116 个候选变化区间。本页记录当时的构建和测量。当前档案的统计见[项目说明](../README.md)。[公开入口](https://davidlee1115.github.io/price-radar/)
 
 ## 发布版本

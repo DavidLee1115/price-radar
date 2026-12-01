@@ -1,10 +1,31 @@
-# PriceRadar 定价档案
+# PriceRadar 价变雷达
 
-查找 SaaS 两个观察日期之间的定价线索、打开当期来源、对照最多四家产品的方案，以及导出一周新增收录的 Markdown 简报。页面摘要支持繁体、简体和英文，详细方案说明、未标记区间和简报以中文为主。
+PriceRadar 可以回答一个具体问题：同一款 SaaS 的同一档套餐，在两张历史定价页上分别卖多少钱？打开两期来源，核对按年还是按月、按人还是按量。网站免费，无需登录。[打开价变雷达](https://davidlee1115.github.io/price-radar/)
 
-截至 2026-12-01，[公开数据](web/public/data/radar.json)收录 231 款产品、648 份快照。快照数包含未能提取该产品方案的抓取。公开的 191 个比较区间中，116 个被模型标记为候选变化，其余 75 个未被标记。每个比较区间连接同一产品的两次观察，同一产品可以出现多次。变化候选由模型标记，判断时需核对两期的方案、币别和账期。
+例如，CodeRabbit Pro 在 2024 年 11 月 11 日的页面上是每位开发者月付 15 美元，2025 年 7 月 6 日的页面上是 30 美元。按年付款的折月价分别为 12 美元与 24 美元。要复查这条记录，打开「改价情报流」，筛选涨价、搜索 CodeRabbit，再展开方案对照。[前期原页](https://web.archive.org/web/20241111080531/https://www.coderabbit.ai/pricing) · [后期原页](https://web.archive.org/web/20250706003651/https://www.coderabbit.ai/pricing)
 
-2026-11-29 底稿有 419 个比较，其中 216 个比较的两端均来自 Wayback，201 个从 Wayback 比到直接抓取的页面，2 个比较两端均为直接抓取。旧仓库简介中的 331 是底稿被模型标记的区间数。实际调价次数仍需逐一核对。[历次筛选和复核记录](docs/AUDIT.md)
+## 这版收录了什么
+
+| 指标 | 已核对数量 | 口径 |
+| --- | ---: | --- |
+| 产品 | 231 | SaaS 和开发工具，213 款有多期抓取 |
+| 快照 | 648 | 日期范围 2024-03-18 至 2026-11-28，包含未能提取该产品套餐的抓取 |
+| 公开比较区间 | 191 | 同一产品的两次观察，同一产品可重复出现 |
+| 模型标记区间 | 116 | 至少一档变化方案的两侧引文均能在保存的文字中定位；另外 75 个区间未标记 |
+
+观察日期用于界定差异出现的范围，实际生效日和续约条款还需向厂商确认。需要做采购比较时，可在「横向定价矩阵」选最多四款产品并排查看。数据更新时间为 2026-11-29。[冻结版 JSON](https://github.com/DavidLee1115/price-radar/blob/b5cf39d99663cd51291931783d3ba559ade9d94f/data/radar.json) · [统计与抽查过程](docs/AUDIT.md)
+
+## English
+
+PriceRadar is a free historical pricing archive for SaaS and developer tools. Search a product, inspect the earlier and later sources, or compare up to four products side by side. In the English view, choose **Price Increase** and search **CodeRabbit** to see the two billing options for Pro at each date. The interface and flagged summaries are available in English; detailed plan notes and the downloadable brief are mainly in Chinese. [Open PriceRadar](https://davidlee1115.github.io/price-radar/)
+
+The release covers 231 products, 648 captures and 191 comparison intervals. A model flagged 116 intervals for review. A product may have several intervals, and a capture may lack usable pricing. Each flagged interval includes at least one changed plan with source excerpts located on both sides. [Release data](https://github.com/DavidLee1115/price-radar/blob/b5cf39d99663cd51291931783d3ba559ade9d94f/data/radar.json)
+
+## 产品实图与推广素材
+
+![CodeRabbit Pro 两期价格及引用入口，未登录桌面 Chrome 截图](docs/media/desktop-coderabbit.png)
+
+这张桌面图适合介绍如何追查旧价。移动端图展示同一例子在简体中文中的方案、两期金额与来源入口；四栏图展示采购对比视图。[手机截图](docs/media/mobile-coderabbit.png) · [四栏截图](docs/media/desktop-four-vendors.png) · [中英文发布稿](docs/LAUNCH_POST.md) · [1200 × 630 分享卡](web/public/og-card.png)
 
 ## 使用
 
