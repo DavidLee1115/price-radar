@@ -27,27 +27,27 @@ class AuditTests(unittest.TestCase):
             if c["has_material_change"]:
                 self.assertTrue(any(d["action"] != "unchanged" and d["evidence_old"] and d["evidence_new"]
                                     for d in c["tier_diffs"]))
-        windsurf = storage.find_vendor(db, "windsurf")
-        self.assertFalse(windsurf["snapshots"][-1]["usable"])
-        self.assertFalse(windsurf["snapshots"][-1]["plans"])
+        self.assertIsNotNone(storage.find_vendor(db, "fly-io"))  # docs.fly.io stays on fly.io
+        for slug in ("cursor", "windsurf", "wandb", "tabnine"):
+            self.assertIsNone(storage.find_vendor(db, slug))
+            self.assertFalse(any(c["vendor_slug"] == slug for c in db["changes"]))
 
     def test_corrected_source_records_and_static_exports(self):
         db = storage.load_db()
         detail = json.loads((app.ROOT / "web/public/data/vendors.json").read_text())
-        for snapshot in detail["windsurf"]["vendor"]["snapshots"]:
-            if snapshot["source_url"] == "https://devin.ai/pricing":
-                self.assertFalse(snapshot["usable"])
-                self.assertEqual(snapshot["plans"], [])
-                self.assertNotIn("US$", snapshot["page_summary"])
-                self.assertIsNone(snapshot["currency"])
-        cursor = detail["cursor"]["vendor"]["snapshots"]
+        english = json.loads((app.ROOT / "web/public/data/radar_en.json").read_text())
+        self.assertTrue(english["vendors"].keys() <= detail.keys())
+        self.assertTrue(all(k.split(":")[0] in detail for k in english["changes"]))
+        self.assertNotIn("windsurf", detail)
+        self.assertNotIn("cursor", detail)
+        cursor = storage.find_vendor(db, "cursor")["snapshots"]
         september = next(s for s in cursor if s["id"].startswith("2025-09-22"))
         self.assertEqual([(p["name"], p["monthly_price"]) for p in september["plans"]
                           if p["name"] in ("Pro", "Bugbot Pro")], [("Pro", 20), ("Bugbot Pro", 40)])
         team = next(p for p in cursor[-1]["plans"] if p["name"] == "Teams")
         self.assertIsNone(team["monthly_price"])
         self.assertEqual(team["price_display"], "$30+/user/month")
-        event = next(c for c in detail["cursor"]["changes"] if c["from_date"] == "2025-09-22")
+        event = next(c for c in db["changes"] if c["vendor_slug"] == "cursor" and c["from_date"] == "2025-09-22")
         team_change = next(d for d in event["tier_diffs"] if d["plan_name"].startswith("Teams"))
         self.assertIsNone(team_change["pct_change"])
         for v in db["vendors"]:

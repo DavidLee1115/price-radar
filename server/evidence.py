@@ -8,6 +8,7 @@ from urllib.parse import urlsplit
 RAW = Path(__file__).parent / "data" / "raw_cache"
 # These live destinations describe different named products.
 PRODUCT_MISMATCH = {
+    ("cursor", "grok.com"): "該次抓取轉往 Grok 定價頁。Cursor 的價格無法從這份快照確認。",
     ("windsurf", "devin.ai"): "該次抓取轉往 Devin 定價頁。Windsurf 的價格無法從這份快照確認。",
     ("wandb", "coreweave.com"): "該次抓取轉往 CoreWeave Forge 定價頁。W&B 的價格無法從這份快照確認。",
 }
@@ -21,18 +22,36 @@ def locate_quote(quote, text):
     return normalized if len(normalized) <= 180 else normalized[:180].rstrip()
 
 
+def capture_host(slug, snapshot):
+    # This capture kept the requested Cursor URL despite serving Grok pricing.
+    if (slug, snapshot["id"]) == ("cursor", "2026-11-28-live-ff301dfd"):
+        return "grok.com"
+    url = re.sub(r"^https?://web\.archive\.org/web/[^/]+/", "", snapshot["source_url"])
+    parsed = urlsplit(url)
+    return (parsed.hostname or "").removeprefix("www.") if parsed.scheme in ("http", "https") else ""
+
+
 def reader_archive(db):
     vendors, changes = [], []
     index = {}
     rejected = Counter()
     for v in db["vendors"]:
         slug = v["slug"]
+        ordered = sorted(v["snapshots"], key=lambda s: s["captured_at"])
+        if ordered:
+            original = (urlsplit(v["pricing_url"]).hostname or "").removeprefix("www.")
+            final = capture_host(slug, ordered[-1])
+            # Hide the whole entry when its latest capture redirects outside the pricing domain.
+            if original and final and original != final and not (
+                final.endswith("." + original) or original.endswith("." + final)
+            ):
+                continue
         cache = RAW / (slug + ".json")
         captures = {}
         if any("source_witnesses" not in s for s in v["snapshots"]) and cache.parent == RAW and cache.is_file():
             captures = {c["content_hash"]: c["clean_text"] for c in json.loads(cache.read_text())["captures"]}
         snapshots = []
-        for i, original in enumerate(sorted(v["snapshots"], key=lambda s: s["captured_at"])):
+        for i, original in enumerate(ordered):
             s = dict(original)
             excerpt = s.pop("raw_excerpt", "")
             witnesses = s.pop("source_witnesses", [])
@@ -40,7 +59,7 @@ def reader_archive(db):
                 text = "\0".join(witnesses)
             else:
                 text = " ".join(captures.get(s["content_hash"], excerpt).split())
-            host = (urlsplit(s["source_url"]).hostname or "").removeprefix("www.")
+            host = capture_host(slug, s)
             usable = (slug, host) not in PRODUCT_MISMATCH and s.get("extraction_confidence") != "low"
             s["usable"] = usable
             if usable:

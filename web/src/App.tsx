@@ -162,6 +162,8 @@ export default function App() {
               </div>
             )}
 
+            <a className="btn btn-ghost btn-sm" href="https://github.com/DavidLee1115/price-radar">GitHub ★ Star</a>
+
             <div className="locale-switch" role="group" aria-label="Language switch">
               <button
                 type="button"
@@ -201,9 +203,10 @@ export default function App() {
             <h2>{t(radar?.vertical_title || "AI 開發與獨立開發者 SaaS 基礎設施")}</h2>
             <p>
               {t(
-                "每個區間比較同一產品相鄰兩次快照。模型標記可能有變化的區間，同一產品可以出現多次。請用兩期來源核對方案、幣別與付款週期。快照日期是觀察日期。"
+                "每個區間比較同一產品相鄰兩次快照，同一產品可以出現多次。請用兩期來源核對方案、幣別與付款週期。"
               )}
             </p>
+            <p><small>{t("Wayback Machine 日期為頁面存檔日，廠商的生效日可能不同。模型標記疑似變動，約 10 個案例經人工核對原頁。歡迎透過 Issues 指正。")}</small></p>
           </div>
 
           {radar && stats && (
@@ -305,6 +308,7 @@ export default function App() {
           <span className="muted-inline">
             {t("歷史價格請核對當期來源，現行價格請以廠商結帳頁為準。")}
           </span>
+          <a href="https://github.com/DavidLee1115/price-radar/issues">{t("發現資料有誤？請提交 Issue")}</a>
         </div>
       </footer>
 

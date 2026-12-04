@@ -172,7 +172,7 @@ class PriceRadarHandler(BaseHTTPRequestHandler):
 
         if path == "/api/health":
             load_dotenv_chain()
-            db = load_db()
+            db = reader_archive(load_db())
             usage = get_usage_summary()
             self._send_json(
                 200,

@@ -654,6 +654,7 @@ def cmd_export_static(_args: argparse.Namespace) -> None:
     if english_path.exists():
         pack = json.loads(english_path.read_text())
         pack.pop("report", None)
+        pack["vendors"] = {k: v for k, v in pack["vendors"].items() if k in vendor_details}
         allowed = {c["id"] for c in db["changes"]}
         pack["changes"] = {k: v for k, v in pack["changes"].items() if k in allowed}
         english_path.write_text(json.dumps(pack, ensure_ascii=False, separators=(",", ":")))

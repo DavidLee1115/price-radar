@@ -1,4 +1,14 @@
-# PriceRadar 价变雷达
+# PriceRadar 价变雷达 — Compare historical pricing pages for SaaS and developer tools.
+
+![CodeRabbit Pro 两期价格及引用入口，未登录桌面 Chrome 截图](docs/media/desktop-coderabbit.png)
+
+## What it does
+
+Search for a product to see which pricing changes a model flagged between captures.<br>
+Compare earlier and later prices, then open the source pages to check the wording and billing terms.<br>
+Use the pricing matrix to compare up to four products side by side. [Live demo](https://davidlee1115.github.io/price-radar/)
+
+Dates are capture dates from the Wayback Machine, not the vendors' effective dates. Changes are flagged by a model; about 10 examples were hand-checked against the source pages. Corrections welcome via [Issues](https://github.com/DavidLee1115/price-radar/issues).
 
 PriceRadar 可以回答一个具体问题：同一款 SaaS 的同一档套餐，在两张历史定价页上分别卖多少钱？打开两期来源，核对按年还是按月、按人还是按量。网站免费，无需登录。[打开价变雷达](https://davidlee1115.github.io/price-radar/)
 
@@ -23,8 +33,6 @@ The release covers 231 products, 648 captures and 191 comparison intervals. A mo
 
 ## 产品实图与推广素材
 
-![CodeRabbit Pro 两期价格及引用入口，未登录桌面 Chrome 截图](docs/media/desktop-coderabbit.png)
-
 这张桌面图适合介绍如何追查旧价。移动端图展示同一例子在简体中文中的方案、两期金额与来源入口；四栏图展示采购对比视图。[手机截图](docs/media/mobile-coderabbit.png) · [四栏截图](docs/media/desktop-four-vendors.png) · [中英文发布稿](docs/LAUNCH_POST.md) · [1200 × 630 分享卡](web/public/og-card.png)
 
 ## 使用
@@ -38,3 +46,5 @@ The release covers 231 products, 648 captures and 191 comparison intervals. A mo
 ## 来源和使用范围
 
 原站厂商保有页面文字的相关权利。修订后的静态导出不包括整段抓取正文，保留来源网址与能定位到来源的短摘录，每处最多 180 字符。未取得的第三方再分发授权不包含在本项目内。历史副本和批次中间文件保存在本机忽略目录。对外分享时可链接具体来源并引用必要事实；将整库作为商业数据转授仍需另行核查。
+
+The project code is licensed under the [MIT License](LICENSE).
