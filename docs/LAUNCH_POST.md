@@ -1,3 +1,5 @@
+Outdated, do not use.
+
 # PriceRadar 发布稿
 
 ## 中文 · 社区长帖

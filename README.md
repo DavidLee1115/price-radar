@@ -10,6 +10,8 @@ Use the pricing matrix to compare up to four products side by side. [Live demo](
 
 Dates are capture dates from the Wayback Machine, not the vendors' effective dates. Changes are flagged by a model; about 10 examples were hand-checked against the source pages. Corrections welcome via [Issues](https://github.com/DavidLee1115/price-radar/issues).
 
+Current public site: 220 products, 610 captures, 183 comparison intervals, 110 model-flagged changes. Older numbers below refer to the linked frozen snapshot.
+
 PriceRadar 可以回答一个具体问题：同一款 SaaS 的同一档套餐，在两张历史定价页上分别卖多少钱？打开两期来源，核对按年还是按月、按人还是按量。网站免费，无需登录。[打开价变雷达](https://davidlee1115.github.io/price-radar/)
 
 例如，CodeRabbit Pro 在 2024 年 11 月 11 日的页面上是每位开发者月付 15 美元，2025 年 7 月 6 日的页面上是 30 美元。按年付款的折月价分别为 12 美元与 24 美元。要复查这条记录，打开「改价情报流」，筛选涨价、搜索 CodeRabbit，再展开方案对照。[前期原页](https://web.archive.org/web/20241111080531/https://www.coderabbit.ai/pricing) · [后期原页](https://web.archive.org/web/20250706003651/https://www.coderabbit.ai/pricing)

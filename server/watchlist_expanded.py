@@ -236,7 +236,7 @@ _EXTRA_VENDORS: list[dict[str, Any]] = [
     {"slug": "helicone", "name": "Helicone", "category": "安全與工程基礎設施", "pricing_url": "https://www.helicone.ai/pricing", "homepage_url": "https://www.helicone.ai", "tagline": "開源 LLM AI 閘道、快取與請求成本監控"},
     {"slug": "wandb", "name": "Weights & Biases", "category": "安全與工程基礎設施", "pricing_url": "https://wandb.ai/site/pricing/", "homepage_url": "https://wandb.ai", "tagline": "機器學習訓練實驗追蹤、模型庫與 Weave 觀測"},
     {"slug": "datadog-alt-newrelic", "name": "New Relic", "category": "安全與工程基礎設施", "pricing_url": "https://newrelic.com/pricing", "homepage_url": "https://newrelic.com", "tagline": "按攝取 GB 與席位計費的全棧應用監控"},
-    {"slug": "cloudflare-r2-pages", "name": "Backblaze B2", "category": "安全與工程基礎設施", "pricing_url": "https://www.backblaze.com/cloud-storage/pricing", "homepage_url": "https://www.backblaze.com", "tagline": "低成本 S3 相容雲端物件儲存與零出口費方案"},
+    {"slug": "backblaze-b2", "name": "Backblaze B2", "category": "安全與工程基礎設施", "pricing_url": "https://www.backblaze.com/cloud-storage/pricing", "homepage_url": "https://www.backblaze.com", "tagline": "低成本 S3 相容雲端物件儲存與零出口費方案"},
     {"slug": "hashicorp-terraform", "name": "HCP Terraform", "category": "安全與工程基礎設施", "pricing_url": "https://www.hashicorp.com/en/pricing", "homepage_url": "https://www.hashicorp.com", "tagline": "以管理資源數 RUM 計費的雲端基礎設施自動化"},
     {"slug": "vanta", "name": "Vanta", "category": "安全與工程基礎設施", "pricing_url": "https://www.vanta.com/pricing", "homepage_url": "https://www.vanta.com", "tagline": "自動化 SOC 2、ISO 27001 與企業信任合規平台"},
     {"slug": "snowflake", "name": "Snowflake", "category": "安全與工程基礎設施", "pricing_url": "https://www.snowflake.com/en/pricing-options/", "homepage_url": "https://www.snowflake.com", "tagline": "以 Credits 計費的雲端資料倉儲與 AI 數據雲"},

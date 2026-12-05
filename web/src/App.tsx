@@ -162,7 +162,7 @@ export default function App() {
               </div>
             )}
 
-            <a className="btn btn-ghost btn-sm" href="https://github.com/DavidLee1115/price-radar">GitHub ★ Star</a>
+            <a className="btn btn-ghost btn-sm" href="https://github.com/DavidLee1115/price-radar">GitHub ★ {locale === "en" ? "Star" : "加星"}</a>
 
             <div className="locale-switch" role="group" aria-label="Language switch">
               <button
@@ -226,7 +226,7 @@ export default function App() {
                 <strong className="kpi-val mono">
                   {stats.price_increases + stats.free_tier_cuts}
                 </strong>
-                <span className="kpi-sub">{locale === "en" ? `${stats.model_shifts} billing-model candidates` : t(`${stats.model_shifts} 個區間疑似調整計費方式`)}</span>
+                <span className="kpi-sub">{locale === "en" ? `${stats.price_increases} price increases, ${stats.free_tier_cuts} free-tier cuts` : t(`${stats.price_increases} 個區間漲價，${stats.free_tier_cuts} 個區間縮減免費版`)}</span>
               </div>
               <div className="kpi-card">
                 <span className="kpi-label">{t("收錄快照")}</span>

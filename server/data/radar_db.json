@@ -82370,7 +82370,7 @@
       ]
     },
     {
-      "slug": "cloudflare-r2-pages",
+      "slug": "backblaze-b2",
       "name": "Backblaze B2",
       "category": "安全與工程基礎設施",
       "pricing_url": "https://www.backblaze.com/cloud-storage/pricing",
@@ -97156,8 +97156,8 @@
       ]
     },
     {
-      "id": "cloudflare-r2-pages:2025-07-06-wayback-2edbb2c7->2026-11-28-live-b6be469a",
-      "vendor_slug": "cloudflare-r2-pages",
+      "id": "backblaze-b2:2025-07-06-wayback-2edbb2c7->2026-11-28-live-b6be469a",
+      "vendor_slug": "backblaze-b2",
       "vendor_name": "Backblaze B2",
       "category": "安全與工程基礎設施",
       "from_snapshot_id": "2025-07-06-wayback-2edbb2c7",
@@ -97990,8 +97990,8 @@
       ]
     },
     {
-      "id": "cloudflare-r2-pages:2024-07-11-wayback-1aa32539->2025-07-06-wayback-2edbb2c7",
-      "vendor_slug": "cloudflare-r2-pages",
+      "id": "backblaze-b2:2024-07-11-wayback-1aa32539->2025-07-06-wayback-2edbb2c7",
+      "vendor_slug": "backblaze-b2",
       "vendor_name": "Backblaze B2",
       "category": "安全與工程基礎設施",
       "from_snapshot_id": "2024-07-11-wayback-1aa32539",
